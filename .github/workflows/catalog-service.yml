@@ -1,0 +1,49 @@
+name: Catalog Service CI/CD
+
+# This ONLY runs if files inside 'catalog-service/' change.
+on:
+  push:
+    paths:
+      - 'catalog-service/**'
+
+jobs:
+  # Job 1: Run unit tests
+  test:
+    name: Run Unit Tests
+    runs-on: ubuntu-latest # Use a temporary cloud machine from GitHub
+
+    defaults:
+      run:
+        working-directory: ./catalog-service # Run commands inside this folder
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+
+  # Job 2: Deploy the service
+  deploy:
+    name: Deploy to Staging
+    needs: test # Only deploy if tests pass
+    
+    # This job MUST run on your own server/computer
+    runs-on: self-hosted
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Build and deploy
+        run: |
+          echo "Deploying Catalog Service..."
+          docker-compose up -d --build --no-deps catalog-service

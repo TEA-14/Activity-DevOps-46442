@@ -1,0 +1,55 @@
+name: User Service CI/CD
+
+# This is the magic!
+# It ONLY runs this workflow if files inside 'user-service/' change.
+on:
+  push:
+    paths:
+      - 'user-service/**'
+
+jobs:
+  # Job 1: Run unit tests
+  test:
+    name: Run Unit Tests
+    runs-on: ubuntu-latest # Use a temporary cloud machine from GitHub
+
+    defaults:
+      run:
+        working-directory: ./user-service # Run commands inside this folder
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+
+  # Job 2: Deploy the service
+  deploy:
+    name: Deploy to Staging
+    needs: test # Only deploy if tests pass
+    
+    # This job MUST run on your own server/computer
+    # See "What You Must Do" section below
+    runs-on: self-hosted 
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Build and deploy
+        run: |
+          echo "Deploying User Service..."
+          # This command tells Docker Compose to:
+          # 1. Build a new 'user-service' image
+          # 2. Start it in the background
+          # 3. Not touch any other services
+          docker-compose up -d --build --no-deps user-service
